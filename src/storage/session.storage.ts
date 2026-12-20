@@ -90,7 +90,11 @@ export async function bulkImportSessions(
       if (existingIds.has(session.id)) {
         skipped++;
       } else {
-        existing.push(session);
+        existing.push({
+          ...session,
+          label: session.label.trim(),
+          cookieCount: session.cookies.length,
+        });
         existingIds.add(session.id);
         imported++;
       }

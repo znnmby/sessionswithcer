@@ -5,29 +5,29 @@
     "src": "../../../../@crx/manifest",
     "isEntry": true
   },
-  "_export-import.service-CUMBEb2q.js": {
-    "file": "assets/export-import.service-CUMBEb2q.js",
+  "_export-import.service-DYR4WAiK.js": {
+    "file": "assets/export-import.service-DYR4WAiK.js",
     "name": "export-import.service"
   },
   "index.html": {
-    "file": "assets/index.html-CUsy7100.js",
+    "file": "assets/index.html-CRL2FM-8.js",
     "name": "index.html",
     "src": "index.html",
     "isEntry": true,
     "imports": [
-      "_export-import.service-CUMBEb2q.js"
+      "_export-import.service-DYR4WAiK.js"
     ],
     "css": [
-      "assets/index-BiK6-dHX.css"
+      "assets/index-VTi3Sb9f.css"
     ]
   },
   "src/background/index.ts": {
-    "file": "assets/index.ts-BPGOaKnl.js",
+    "file": "assets/index.ts-SmclqUjM.js",
     "name": "index.ts",
     "src": "src/background/index.ts",
     "isEntry": true,
     "imports": [
-      "_export-import.service-CUMBEb2q.js"
+      "_export-import.service-DYR4WAiK.js"
     ]
   }
 }

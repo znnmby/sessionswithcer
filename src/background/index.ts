@@ -16,13 +16,16 @@ import {
   captureSession,
   restoreSession,
   recaptureSession,
+  removeSavedSession,
+  renameSavedSession,
+  importValidatedSessions,
+  cleanupNewSessionForTab,
 } from "../services/session.service";
-import {
-  deleteSession,
-  updateSession,
-  getAllSessions,
-  bulkImportSessions,
-} from "../storage/session.storage";
+import { getAllSessions } from "../storage/session.storage";
+
+chrome.tabs?.onRemoved?.addListener((tabId) => {
+  void cleanupNewSessionForTab(tabId).catch(() => {});
+});
 
 chrome.runtime.onMessage.addListener(
   (
@@ -58,14 +61,14 @@ chrome.runtime.onMessage.addListener(
           }
           case "DELETE_SESSION": {
             const { sessionId } = message.payload as DeletePayload;
-            await deleteSession(sessionId);
+            await removeSavedSession(sessionId);
             sendResponse({ success: true });
             break;
           }
           case "UPDATE_LABEL": {
             const { sessionId, newLabel } =
               message.payload as UpdateLabelPayload;
-            await updateSession(sessionId, { label: newLabel });
+            await renameSavedSession(sessionId, newLabel);
             sendResponse({ success: true });
             break;
           }
@@ -82,8 +85,11 @@ chrome.runtime.onMessage.addListener(
           }
           case "IMPORT_SESSIONS": {
             const { sessions } = message.payload as ImportSessionsPayload;
-            if (!validateExportFile(buildExportFile(sessions)).valid) throw new Error("Invalid imported sessions.");
-            const result = await bulkImportSessions(sessions);
+            const validation = validateExportFile(buildExportFile(sessions));
+            if (!validation.valid) {
+              throw new Error(validation.errors[0] ?? "Invalid imported sessions.");
+            }
+            const result = await importValidatedSessions(sessions);
             sendResponse({ success: true, data: result });
             break;
           }

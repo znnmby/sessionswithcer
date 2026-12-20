@@ -5,11 +5,22 @@ import type { NewSessionStatus } from "../types/session";
 interface Props {
   tabId: number;
   domain: string;
+  origin: string;
+  globalBusy: boolean;
+  onBusyChange: (busy: boolean) => void;
   onSaved: () => void;
   revision: unknown;
 }
 
-export function SaveButton({ tabId, domain, onSaved, revision }: Props) {
+export function SaveButton({
+  tabId,
+  domain,
+  origin,
+  globalBusy,
+  onBusyChange,
+  onSaved,
+  revision,
+}: Props) {
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState<"save" | "new" | null>(null);
   const [pending, setPending] = useState<NewSessionStatus | null>(null);
@@ -24,23 +35,28 @@ export function SaveButton({ tabId, domain, onSaved, revision }: Props) {
       if (active) setError("Cannot read New Session status.");
     });
     return () => { active = false; };
-  }, [tabId, revision]);
+  }, [tabId, origin, revision]);
+
+  const isDisabled = busy !== null || globalBusy;
 
   async function handleSave() {
-    if (busy || !label.trim()) return;
-    setBusy("save"); setError(null); setNotice("");
+    if (isDisabled || !label.trim()) return;
+    setBusy("save"); onBusyChange(true); setError(null); setNotice("");
     try {
       const response = await captureCurrentSession(label.trim(), tabId);
       if (!response.success) throw new Error(response.error ?? "Failed to save");
       setLabel(""); setPending(null); setNotice("Session saved."); onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally { setBusy(null); }
+    } finally {
+      setBusy(null);
+      onBusyChange(false);
+    }
   }
 
   async function handleNew() {
-    if (busy || pending) return;
-    setBusy("new"); setError(null); setNotice("");
+    if (isDisabled || pending) return;
+    setBusy("new"); onBusyChange(true); setError(null); setNotice("");
     try {
       const response = await startNewSession(label.trim(), tabId);
       if (!response.success || !response.data) throw new Error(response.error ?? "Failed to start new session");
@@ -49,7 +65,10 @@ export function SaveButton({ tabId, domain, onSaved, revision }: Props) {
       setError(err instanceof Error ? err.message : String(err));
       // The existing account may already have been saved before a cookie operation failed.
       onSaved();
-    } finally { setBusy(null); }
+    } finally {
+      setBusy(null);
+      onBusyChange(false);
+    }
   }
 
   return (
@@ -74,15 +93,15 @@ export function SaveButton({ tabId, domain, onSaved, revision }: Props) {
             onKeyDown={event => {
               if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault();
             }}
-            disabled={busy !== null}
+            disabled={isDisabled}
             autoComplete="off"
           />
           <button className="btn btn-primary" type="submit"
-            disabled={busy !== null || !label.trim()} aria-busy={busy === "save"}>
+            disabled={isDisabled || !label.trim()} aria-busy={busy === "save"}>
             Save session
           </button>
           <button className="btn btn-secondary" type="button" onClick={handleNew}
-            disabled={busy !== null || pending !== null} aria-busy={busy === "new"}
+            disabled={isDisabled || pending !== null} aria-busy={busy === "new"}
             title="Save the current cookies, clear them, then sign in to another account.">
             New
           </button>

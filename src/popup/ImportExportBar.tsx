@@ -11,10 +11,11 @@ import type { ValidationResult } from "../services/export-import.service";
 
 interface Props {
   sessions: Session[];
+  disabled?: boolean;
   onImportReady: (sessions: Session[]) => void;
 }
 
-export function ImportExportBar({ sessions, onImportReady }: Props) {
+export function ImportExportBar({ sessions, disabled = false, onImportReady }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
@@ -61,7 +62,7 @@ export function ImportExportBar({ sessions, onImportReady }: Props) {
       <button
         className="btn btn-ghost btn-sm"
         onClick={handleExportAll}
-        disabled={sessions.length === 0}
+        disabled={sessions.length === 0 || disabled}
         title="Export all sessions to JSON"
       >
         Export all
@@ -70,7 +71,7 @@ export function ImportExportBar({ sessions, onImportReady }: Props) {
       <button
         className="btn btn-secondary btn-sm"
         onClick={() => fileRef.current?.click()}
-        disabled={importing}
+        disabled={importing || disabled}
         aria-busy={importing}
       >
         Import
@@ -80,7 +81,7 @@ export function ImportExportBar({ sessions, onImportReady }: Props) {
         type="file"
         accept=".json,application/json"
         onChange={handleFileSelected}
-        disabled={importing}
+        disabled={importing || disabled}
         hidden
         aria-label="Import sessions file"
       />

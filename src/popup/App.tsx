@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSessions } from "./hooks/useSessions";
 import { useCurrentTab } from "./hooks/useCurrentTab";
+import { useUiSettings } from "./hooks/useUiSettings";
 import { SaveButton } from "./SaveButton";
 import { SessionList } from "./SessionList";
 import { ImportExportBar } from "./ImportExportBar";
@@ -9,11 +10,13 @@ import { ConfirmDialog, useConfirm } from "./ConfirmDialog";
 import type { Session } from "../types/session";
 
 export function App() {
-  const { tab, domain, loading: tabLoading } = useCurrentTab();
+  const { tab, domain, origin, loading: tabLoading } = useCurrentTab();
   const { sessions, grouped, loading, error, refresh } = useSessions();
+  const { settingsLoaded, isDomainCollapsed, toggleDomainCollapsed } = useUiSettings();
   const { isOpen, message, requestConfirm, confirm, cancel } = useConfirm();
   const [importPreview, setImportPreview] = useState<Session[]>([]);
   const [importOpen, setImportOpen] = useState(false);
+  const [globalBusy, setGlobalBusy] = useState(false);
 
   const tabId = tab?.id ?? -1;
   const isValidTab = tabId !== -1 && domain.length > 0;
@@ -33,15 +36,28 @@ export function App() {
         <div className="loading" role="status">
           <span className="spinner" aria-hidden="true" /> Finding your website…
         </div>
-      ) : !isValidTab ? (
-        <main className="empty-state">
-          <div className="empty-mark" aria-hidden="true">SS</div>
-          <h2>Start with a website</h2>
-          <p>Open an HTTP or HTTPS page to save and switch accounts.</p>
-        </main>
       ) : (
         <>
-          <SaveButton revision={sessions} tabId={tabId} domain={domain} onSaved={refresh} />
+          {isValidTab ? (
+            <SaveButton
+              revision={sessions}
+              tabId={tabId}
+              domain={domain}
+              origin={origin}
+              globalBusy={globalBusy}
+              onBusyChange={setGlobalBusy}
+              onSaved={refresh}
+            />
+          ) : (
+            <section className="save-section save-section-inactive" aria-label="Current website">
+              <div className="save-domain save-domain-only">
+                <span className="status-dot status-dot-muted" aria-hidden="true" />
+                <span className="eyebrow">
+                  Open an HTTP(S) website to save a new session, or click Switch below to open a saved account.
+                </span>
+              </div>
+            </section>
+          )}
 
           <section className="sessions-region" aria-label="Saved sessions" aria-busy={loading}>
             <div className="sessions-toolbar">
@@ -53,6 +69,7 @@ export function App() {
               </div>
               <ImportExportBar
                 sessions={sessions}
+                disabled={globalBusy}
                 onImportReady={(incoming) => {
                   setImportPreview(incoming);
                   setImportOpen(true);
@@ -60,7 +77,7 @@ export function App() {
               />
             </div>
             {error && <div className="error-text" role="alert">{error}</div>}
-            {loading && sessions.length === 0 ? (
+            {(loading && sessions.length === 0) || !settingsLoaded ? (
               <div className="loading" role="status">
                 <span className="spinner" aria-hidden="true" /> Loading your sessions…
               </div>
@@ -68,6 +85,12 @@ export function App() {
               <SessionList
                 grouped={grouped}
                 tabId={tabId}
+                currentDomain={domain}
+                currentOrigin={origin}
+                globalBusy={globalBusy}
+                isDomainCollapsed={isDomainCollapsed}
+                onToggleDomainCollapse={toggleDomainCollapsed}
+                onBusyChange={setGlobalBusy}
                 onUpdate={refresh}
                 onRequestConfirm={requestConfirm}
               />
